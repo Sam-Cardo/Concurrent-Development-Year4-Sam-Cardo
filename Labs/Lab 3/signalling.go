@@ -27,9 +27,25 @@ import (
 )
 
 /*
-this is the main function and it runs two goroutines that synchronize at the barrier
-before continuing.
+main demonstrates how goroutines can communicate and
+synchronise using an unbuffered channel.
+
+It creates two goroutines that perform Part A before
+reaching a synchronisation point.
+
+The first goroutine sends a signal through the channel
+and waits until the second goroutine receives it.
+
+The second goroutine waits five seconds before completing
+Part A and receiving the signal.
+
+Once the signal has been received, both goroutines can
+continue to Part B.
+
+A WaitGroup ensures the main function waits until both
+goroutines have finished.
 */
+
 func main() {
 	var wg sync.WaitGroup
 	barrier := make(chan bool)
