@@ -30,10 +30,13 @@ import (
 )
 
 /*
----Func Think---
-This simulates a philosopher thinking for a random amount of time
-and will sleep for set amount of time that ranges from zero to
-four seconds. Also prints that the philosopher is thinking.
+think simulates a philosopher thinking for a random amount
+of time between zero and four seconds.
+
+The delay represents the time spent thinking before the
+philosopher attempts to acquire their forks.
+
+A message is printed when the thinking period is complete.
 */
 
 func think(index int) {
@@ -44,10 +47,14 @@ func think(index int) {
 }
 
 /*
----Func Eat---
-This simulates a philosopher eating for a random amount of time
-and will sleep for set amount of time that ranges from zero to
-four seconds. Also prints that the philosopher is eating.
+/*
+eat simulates a philosopher eating for a random amount
+of time between zero and four seconds.
+
+This function is called after the philosopher has acquired
+both required forks.
+
+A message is printed when the eating period is complete.
 */
 
 func eat(index int) {
@@ -58,10 +65,21 @@ func eat(index int) {
 }
 
 /*
----Func getForks---
-This will attempt to acquire the two forks that philosopher will need
-and also will send true saying that philosopher is holding a fork.
+getForks attempts to acquire the two forks required by
+a philosopher before they can eat.
+
+Each fork is represented by a buffered channel with a
+capacity of one. Sending a value into the channel marks
+that fork as occupied.
+
+If a fork is already occupied, the philosopher blocks
+until another philosopher releases it.
+
+Philosopher four acquires the forks in reverse order
+to the other philosophers. This breaks the circular
+fork-acquisition pattern and helps prevent deadlock.
 */
+
 
 func getForks(index int, forks map[int]chan bool) {
 	if index == 4 {
@@ -74,9 +92,14 @@ func getForks(index int, forks map[int]chan bool) {
 }
 
 /*
----Func putForks---
-This will attempt to release the two forks that philosopher that was held by
-the philosopher.
+putForks releases both forks held by a philosopher
+after they have finished eating.
+
+Receiving from each fork channel removes its occupied
+value, making the fork available to another philosopher.
+
+Philosopher four releases the forks in the same order
+that they were acquired.
 */
 
 func putForks(index int, forks map[int]chan bool) {
@@ -91,10 +114,18 @@ func putForks(index int, forks map[int]chan bool) {
 }
 
 /*
----Func doPhilStuff---
-This function will be in an infinite loop of the philosophers going around the
-table thinking, then acquires the forks, then eats and then sets down the forks.
+doPhilStuff runs the continuous activity cycle for a philosopher.
+
+Each philosopher repeatedly thinks, acquires both forks,
+eats, and then releases the forks.
+
+The loop allows all five philosophers to continue
+competing for forks and sharing the available resources.
+
+The WaitGroup parameter is passed to the function,
+although the infinite loop means Done() is never reached.
 */
+
 func doPhilStuff(index int, wg *sync.WaitGroup, forks map[int]chan bool) {
 	for {
 		think(index)           // starts the thinking
@@ -106,12 +137,21 @@ func doPhilStuff(index int, wg *sync.WaitGroup, forks map[int]chan bool) {
 }
 
 /*
----Func main---
-This is the main function, and it creates a wait group for the five philosophers
-and also creates the five fork channels, This function also makes five go routines
-one per philosophers, then calls wg.wait until all the go routines have been
-completed.
+main sets up and starts the Dining Philosophers simulation.
+
+It creates five philosophers and five buffered channels,
+with each channel representing one fork.
+
+Each fork channel has a capacity of one, ensuring that
+only one philosopher can hold a particular fork at a time.
+
+A separate goroutine is started for each philosopher,
+allowing them to think and eat concurrently.
+
+The WaitGroup is used to wait for the philosophers,
+although the simulation currently runs indefinitely.
 */
+
 func main() {
 
 	var wg sync.WaitGroup // creates the wait group for the philosophers
