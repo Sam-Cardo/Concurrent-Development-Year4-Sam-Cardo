@@ -83,8 +83,8 @@ fork-acquisition pattern and helps prevent deadlock.
 
 func getForks(index int, forks map[int]chan bool) {
 	if index == 4 {
-		forks[4] <- true // takes fourth fork
-		forks[0] <- true // takes the first fork
+	    forks[0] <- true
+	    forks[4] <- true
 	} else {
 		forks[index] <- true       // takes the left fork
 		forks[(index+1)%5] <- true // takes the right fork
