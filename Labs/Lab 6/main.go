@@ -6,9 +6,11 @@ import (
 )
 
 /*
-Writer's function
-locks the writer mutex to ensure exclusive access then prints the writer's message and unlocks when finished.
+writers waits for exclusive access by locking the writers mutex.
+This prevents readers and other writers from accessing the shared
+resource while the writer is using it.
 */
+
 func writers(writersMutex *sync.Mutex) {
 	writersMutex.Lock()
 	fmt.Println("Writers")
@@ -16,11 +18,17 @@ func writers(writersMutex *sync.Mutex) {
 }
 
 /*
-Reader's function
-Allows multiple reader's to access at the same time and increments the count and locks the writer's mutex
-when the first reader enters then decrements the reader's count and unlocks the writer's mutex when the last reader went
-through.
+readers uses a counter to keep track of how many readers are accessing
+the shared resource.
+
+The readers mutex protects the counter so multiple readers cannot
+change it at the same time.
+
+When the first reader enters, it locks the writers mutex to prevent
+writers from accessing the resource. When the last reader leaves, it
+unlocks the writers mutex so a writer can access it again.
 */
+
 func readers(readersMutex *sync.Mutex, writersMutex *sync.Mutex, count int) {
 
 	readersMutex.Lock()
@@ -41,6 +49,10 @@ func readers(readersMutex *sync.Mutex, writersMutex *sync.Mutex, count int) {
 }
 
 func main() {
-	writers(&sync.Mutex{})
-	readers(&sync.Mutex{}, &sync.Mutex{}, 1)
+    var readersMutex sync.Mutex
+    var writersMutex sync.Mutex
+    count := 0
+
+    writers(&writersMutex)
+    readers(&readersMutex, &writersMutex, &count)
 }
