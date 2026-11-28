@@ -34,12 +34,17 @@ import (
 )
 
 /*
-Creates a barrier data type
-two channels
-one mutex
-a total for number of go routines
-counters for each barrier stage
+barrier stores the information required to synchronise
+goroutines at two separate barrier stages.
+
+It uses two unbuffered channels to coordinate goroutines,
+a mutex to protect shared counters, and a total value
+to determine how many goroutines must reach each barrier.
+
+The counters track how many goroutines have reached
+each stage of the barrier.
 */
+
 type barrier struct {
 	theChan     chan bool
 	secondChan  chan bool
@@ -50,10 +55,15 @@ type barrier struct {
 }
 
 /*
----func createBarrier---
-// creates and returns a properly initialized barrier
-// N== number of threads (go Routines)
+createBarrier initialises and returns a new barrier.
+
+N represents the total number of goroutines that must
+reach each barrier before they are allowed to continue.
+
+Both channels are created, the mutex is initialised
+automatically, and both counters start at zero.
 */
+
 func createBarrier(N int) barrier {
 	theBarrier := barrier{
 		theChan:     make(chan bool),
@@ -66,10 +76,25 @@ func createBarrier(N int) barrier {
 }
 
 /*
----func (b *barrier) wait()---
-// Method belonging to barrier data type
-// Blocks until everyone reaches this point then lets everyone continue
+/*
+wait synchronises goroutines using two consecutive barriers.
+
+At the first barrier, each goroutine increases the shared
+counter. The last goroutine to arrive waits for the other
+goroutines to signal that they have reached the barrier.
+
+Once the first barrier has been passed, goroutines proceed
+to the second barrier, where the same synchronisation
+process takes place.
+
+The last goroutine to reach the second barrier resets both
+counters so they can be used again.
+
+The mutex protects the shared counters, while the
+unbuffered channels ensure goroutines wait for each
+other before continuing.
 */
+
 func (b *barrier) wait() {
 
 	// first barrier
@@ -108,9 +133,18 @@ func (b *barrier) wait() {
 } //wait
 
 /*
----func workwithredezvous---
-each will wait a random amount of time, hits the first barrier, then print B,
-hits the second barrier.
+WorkWithRendezvous represents the work performed by each goroutine.
+
+Each goroutine waits for a random amount of time before
+printing Part A. It then reaches the first barrier and
+waits until all other goroutines have arrived.
+
+After passing the first barrier, it prints Part B and
+reaches the second barrier, ensuring all goroutines have
+completed this stage before finishing.
+
+The WaitGroup is notified when the goroutine has finished
+both barrier stages.
 */
 
 func WorkWithRendezvous(wg *sync.WaitGroup, Num int, theBarrier *barrier) bool {
@@ -128,13 +162,15 @@ func WorkWithRendezvous(wg *sync.WaitGroup, Num int, theBarrier *barrier) bool {
 
 func main() {
 	var wg sync.WaitGroup
+	// Creates a barrier that requires five goroutines to arrive.
 	barrier := createBarrier(5)
 	threadCount := 5
 
+	// Sets the WaitGroup counter to the number of goroutines being started.
 	wg.Add(threadCount)
 	for N := range threadCount {
 		go WorkWithRendezvous(&wg, N, &barrier)
 	}
-	wg.Wait() //wait here until everyone (5 go routines) is done
+	wg.Wait() // Waits until all goroutines have completed both barrier stages.
 
 }
