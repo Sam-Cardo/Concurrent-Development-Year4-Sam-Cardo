@@ -30,32 +30,59 @@ import (
 // add init, acquire and release
 
 /*
-a semaphore type that uses a channel to control the access of things
+semaphore represents a semaphore implemented using a buffered channel.
+
+The channel stores tokens representing the number of goroutines
+currently allowed to access a limited resource.
+
+The channel capacity determines the maximum number of
+goroutines that can enter the semaphore at the same time.
 */
 type semaphore struct {
-	theCounter chan struct{}
+    theCounter chan struct{}
 }
 
 /*
-gets a spot in the semaphore
-*/
+Acquire obtains a semaphore token by sending an empty
+struct into the buffered channel.
 
+If the channel is full, the goroutine blocks until
+another goroutine releases a token.
+
+This prevents more goroutines than the semaphore
+capacity from accessing the resource simultaneously.
+*/
 func Acquire(sem *semaphore) {
-	sem.theCounter <- struct{}{}
+    sem.theCounter <- struct{}{}
 }
 
 /*
-releases the spot from the semaphore
-*/
+Release frees a semaphore token by receiving from
+the channel.
 
+Removing a token creates space for another goroutine
+to acquire the semaphore and continue execution.
+*/
 func Release(sem *semaphore) {
-	<-sem.theCounter
+    <-sem.theCounter
 }
 
 /*
-this is the main function that starts 20  go routines while only allows 5 of them
-actually run at one time
+main demonstrates how a buffered channel can be used
+as a semaphore to limit concurrent goroutines.
+
+It creates a semaphore with a capacity of five,
+allowing a maximum of five goroutines to run their
+tasks at the same time.
+
+Twenty goroutines are started, but any goroutine
+that cannot acquire a semaphore token must wait
+until another goroutine finishes and releases one.
+
+A WaitGroup ensures the main function waits until
+all twenty goroutines have completed.
 */
+
 func main() {
 
 	maxGoroutines := 5
@@ -63,16 +90,34 @@ func main() {
 
 	var wg sync.WaitGroup
 	for i := 0; i < 20; i++ {
-		wg.Add(1)
-		go func(i int) {
-			defer wg.Done()
-			semaphore <- struct{}{}
-			defer func() { <-semaphore }()
+// Sets the maximum number of goroutines allowed to run concurrently.
+maxGoroutines := 5
 
-			// Simulate a task
-			fmt.Printf("Running task %d\n", i)
-			time.Sleep(2 * time.Second)
-		}(i)
+// Creates a buffered channel to act as the semaphore.
+semaphore := make(chan struct{}, maxGoroutines)
+
+var wg sync.WaitGroup
+
+// Starts 20 goroutines.
+for i := 0; i < 20; i++ {
+    wg.Add(1)
+    go func(i int) {
+	        // Signals when this goroutine has finished.
+	        defer wg.Done()
+	
+	        // Acquires a semaphore token.
+	        // Blocks if all five tokens are currently in use.
+	        semaphore <- struct{}{}
+	
+	        // Releases the semaphore token when the task finishes.
+	        defer func() { <-semaphore }()
+	
+	        // Simulates a task being performed by the goroutine.
+	        fmt.Printf("Running task %d\n", i)
+	        time.Sleep(2 * time.Second)
+	    }(i)
 	}
+
+	// Waits until all 20 goroutines have completed.
 	wg.Wait()
 }
