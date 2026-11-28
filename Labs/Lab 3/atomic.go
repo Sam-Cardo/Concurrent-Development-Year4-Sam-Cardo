@@ -28,8 +28,18 @@ import (
 )
 
 /*
-adds one to the total n times and then signals that it is done
+addsAtomic increments a shared atomic counter n times.
+
+The atomic Add operation safely increases the counter
+without requiring a mutex to protect access between goroutines.
+
+Using atomic operations prevents race conditions when
+multiple goroutines attempt to update the same counter.
+
+Once all increments are complete, the WaitGroup is
+notified that this goroutine has finished.
 */
+
 func addsAtomic(n int, total *atomic.Int64, wg *sync.WaitGroup) bool {
 	for i := 0; i < n; i++ {
 		total.Add(1)
@@ -39,11 +49,22 @@ func addsAtomic(n int, total *atomic.Int64, wg *sync.WaitGroup) bool {
 }
 
 /*
-this is the main function that starts 10 go routines
-and adds 1000 to the total and then waits to for it to be done
+main demonstrates how atomic operations can be used to
+safely update a shared variable across multiple goroutines.
+
+It creates an atomic counter and starts 10 goroutines,
+each incrementing the counter 1000 times.
+
+A WaitGroup ensures the main function waits until all
+goroutines have completed before loading and printing
+the final counter value.
+
+The expected result is 10000.
 */
+
 func main() {
 
+	// Atomic counter shared between all goroutines.
 	var total atomic.Int64
 	var wg sync.WaitGroup
 
