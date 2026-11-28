@@ -29,49 +29,91 @@ import (
 	. "golang.org/x/sync/semaphore"
 )
 
-// Example_workerPool demonstrates how to use a semaphore to limit the number of
-// goroutines working on parallel tasks.
-//
-// This use of a semaphore mimics a typical “worker pool” pattern, but without
-// the need to explicitly shut down idle workers when the work is done.
+/*
+main demonstrates how a weighted semaphore can limit
+the number of goroutines running concurrently.
+
+It creates a semaphore using the maximum number of
+available processors as its worker limit.
+
+A goroutine is started for each number in the output
+slice. Before starting each goroutine, the semaphore
+must be acquired. If the limit has been reached,
+Acquire blocks until another goroutine releases a token.
+
+Each goroutine calculates the Collatz sequence steps
+for its assigned number and releases its semaphore
+token when finished.
+
+Finally, the semaphore is acquired using the full
+worker limit to ensure all goroutines have completed
+before the results are printed.
+*/
+
 func main() {
+	
+	// Context used by the semaphore when acquiring tokens.
 	ctx := context.TODO()
 
 	var (
-		maxWorkers = runtime.GOMAXPROCS(0)
-		sem        = NewWeighted(int64(maxWorkers))
-		out        = make([]int, 64)
+	    // Gets the maximum number of processors available to Go.
+	    maxWorkers = runtime.GOMAXPROCS(0)
+	
+	    // Creates a semaphore that allows maxWorkers goroutines
+	    // to run concurrently.
+	    sem = NewWeighted(int64(maxWorkers))
+	
+	    // Stores the Collatz calculation results for each number.
+	    out = make([]int, 64)
 	)
 
-	// Compute the output using up to maxWorkers goroutines at a time.
+	// Starts a goroutine for each element in the output slice.
 	for i := range out {
-		// When maxWorkers goroutines are in flight, Acquire blocks until one of the
-		// workers finishes.
-		if err := sem.Acquire(ctx, 1); err != nil {
-			log.Printf("Failed to acquire semaphore: %v", err)
-			break
-		}
-
-		go func(i int) {
-			defer sem.Release(1)
-			out[i] = collatzSteps(i + 1)
-		}(i)
+	
+	    // Acquires a semaphore token before starting a goroutine.
+	    // Blocks if the maximum number of workers is already running.
+	    if err := sem.Acquire(ctx, 1); err != nil {
+	        log.Printf("Failed to acquire semaphore: %v", err)
+	        break
+	    }
+	
+	    go func(i int) {
+	
+	        // Releases the semaphore token when the goroutine finishes.
+	        defer sem.Release(1)
+	
+	        // Calculates and stores the Collatz steps for this number.
+	        out[i] = collatzSteps(i + 1)
+	
+	    }(i)
 	}
 
-	// Acquire all of the tokens to wait for any remaining workers to finish.
-	//
-	// If you are already waiting for the workers by some other means (such as an
-	// errgroup.Group), you can omit this final Acquire call.
+	// Acquires all semaphore tokens to ensure every goroutine
+	// has finished before accessing and printing the results.
 	if err := sem.Acquire(ctx, int64(maxWorkers)); err != nil {
-		log.Printf("Failed to acquire semaphore: %v", err)
+	    log.Printf("Failed to acquire semaphore: %v", err)
 	}
 
 	fmt.Println(out)
 
 }
 
-// collatzSteps computes the number of steps to reach 1 under the Collatz
-// conjecture. (See https://en.wikipedia.org/wiki/Collatz_conjecture.)
+/*
+collatzSteps calculates how many steps are required for
+a positive integer to reach 1 using the Collatz sequence.
+
+If the number is even, it is divided by two.
+If the number is odd, it is multiplied by three and
+one is added.
+
+The process repeats until the number reaches 1.
+
+The function also checks for invalid input, integer
+overflow and an excessive number of steps.
+
+It returns the total number of steps taken.
+*/
+
 func collatzSteps(n int) (steps int) {
 	if n <= 0 {
 		panic("nonpositive input")
