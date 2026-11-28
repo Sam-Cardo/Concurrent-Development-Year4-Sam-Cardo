@@ -35,9 +35,20 @@ import (
 )
 
 /*
----Func doStuff---
-each go routines will go through this function
-and will wait until it reaches the end of each barrier.
+doStuff runs the work performed by each goroutine.
+
+Each goroutine passes through two barriers. The first barrier
+ensures all goroutines have completed Part A before continuing.
+The second barrier ensures all goroutines have reached the end
+of Part B before continuing.
+
+A mutex protects the shared counters, while channels are used
+to signal and synchronise the goroutines at each barrier.
+
+Once both barriers have been passed, the shared counters are
+decreased, the goroutine signals that it has finished using
+the WaitGroup, and returns true.
+
 */
 
 func doStuff(goNum int, inside *int, outside *int, max int, wg *sync.WaitGroup, sharedLock *sync.Mutex, insideChan chan bool,
