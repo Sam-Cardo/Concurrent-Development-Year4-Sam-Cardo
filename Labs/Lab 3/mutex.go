@@ -1,4 +1,4 @@
-//mutex(1).go
+//mutex.go
 //Copyright (C) 2026 Samuel Cardo
 
 // This program is free software: you can redistribute it and/or modify
@@ -26,8 +26,20 @@ import (
 )
 
 /*
-	this function increases the total n times
-	and uses a mutex to protect the total
+adds increments a shared counter n times.
+
+A mutex is used to protect the counter from simultaneous
+access by multiple goroutines.
+
+Lock() ensures only one goroutine can enter the critical
+section at a time, preventing race conditions when updating
+the shared counter.
+
+Unlock() releases the mutex so another goroutine can
+access and update the counter.
+
+Once all increments are complete, the WaitGroup is
+notified that this goroutine has finished.
 */
 
 func adds(n int, theLock *sync.Mutex, total int64, wg *sync.WaitGroup) bool {
@@ -41,8 +53,20 @@ func adds(n int, theLock *sync.Mutex, total int64, wg *sync.WaitGroup) bool {
 }
 
 /*
-	this is the main function and it starts 10 go routines then
-	adds the total up and then it waits to be done.
+main demonstrates how mutexes can be used to protect
+shared data when multiple goroutines are running.
+
+It creates a shared counter and a mutex, then starts
+10 goroutines, each attempting to increment the counter
+1000 times.
+
+The mutex ensures that only one goroutine can update
+the counter at a time.
+
+A WaitGroup ensures the main function waits until all
+goroutines have completed before printing the final total.
+
+The expected result is 10000.
 */
 
 func main() {
@@ -53,11 +77,11 @@ func main() {
 	var theLock sync.Mutex
 
 	total = 0
-	//the waitgroup is used as a barrier
-	// init it to number of go routines
+	
+	// Sets the WaitGroup counter to the number of goroutines.
 	wg.Add(10)
 
-	//for loop using range option
+	// Starts 10 goroutines using a range loop.
 	for i := range 10 {
 		//starting
 		fmt.Println(i)
