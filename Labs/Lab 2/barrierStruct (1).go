@@ -1,4 +1,4 @@
-//Barrier.go Template Code
+// Reuseable Barrier.go 
 //Copyright (C) 2024 Samuel Cardo
 
 // This program is free software: you can redistribute it and/or modify
@@ -19,7 +19,7 @@
 // Created on 28/09/26
 // Modified by:
 // Description:
-// A simple barrier implemented using struct
+// Reuseable Barrier.go 
 // Issues:
 // None I hope
 //--------------------------------------------
