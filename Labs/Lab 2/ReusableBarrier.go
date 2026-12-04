@@ -35,19 +35,11 @@ import (
 )
 
 /*
-doStuff runs the work performed by each goroutine.
+Do Stuff runs each of the go routines through two different barriers the first one ensures that all of the goroutines finish part a
+before moving onto part b.
 
-Each goroutine passes through two barriers. The first barrier
-ensures all goroutines have completed Part A before continuing.
-The second barrier ensures all goroutines have reached the end
-of Part B before continuing.
-
-A mutex protects the shared counters, while channels are used
-to signal and synchronise the goroutines at each barrier.
-
-Once both barriers have been passed, the shared counters are
-decreased, the goroutine signals that it has finished using
-the WaitGroup, and returns true.
+A Mutex protects the counters while the channels implement synchronization of the go routines and once finished each of those go
+routines will signal the waitgroup and returns true.
 
 */
 
