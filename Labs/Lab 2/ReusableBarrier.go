@@ -19,7 +19,7 @@
 // Created on 28/09/26
 // Modified by:
 // Description:
-// A simple reusable barrier implemented using mutex and unbuffered channel
+// A reusable barrier implemented using mutex and unbuffered channel
 // Issues:
 // None I hope
 
