@@ -44,20 +44,16 @@ type Event struct {
 }
 
 /*
-producer creates events and places them into the shared buffer.
+producer creates events and adds them to the shared buffer.
 
-It repeats the process for the specified number of events.
-Before adding an event, it waits for an available space
-using the spaces channel.
+It waits for an available space before adding each event.
+A mutex protects the buffer while it is being updated.
 
-A mutex protects access to the buffer while the event
-is added, preventing simultaneous modifications.
+After adding an event, it signals the consumer that
+an item is ready.
 
-After adding an event, it signals the consumer through
-the items channel that an event is available.
+The WaitGroup is notified when the producer is finished.
 
-The WaitGroup is notified when the producer has finished
-creating all its events.
 */
 
 func producer(total int, buffer chan Event, spaces chan Event, items chan Event, lock *sync.Mutex, wg *sync.WaitGroup) {
@@ -94,18 +90,13 @@ func producer(total int, buffer chan Event, spaces chan Event, items chan Event,
 /*
 consumer removes events from the shared buffer and processes them.
 
-It repeats until the specified number of events have been consumed.
+It waits until an event is available before removing it.
+A mutex protects the buffer while the event is removed.
 
-Before removing an event, it waits for a signal from the items
-channel to ensure an event is available.
+After removing an event, it signals the producer that
+there is space for another event.
 
-A mutex protects access to the buffer while the event is removed.
-
-After consuming an event, it signals through the spaces channel
-that another space is available for the producer.
-
-The WaitGroup is notified when the consumer has finished
-processing all the events.
+The WaitGroup is notified when the consumer is finished.
 */
 
 func consumer(total int, buffer chan Event, spaces chan Event, items chan Event, lock *sync.Mutex, wg *sync.WaitGroup) {
@@ -137,22 +128,17 @@ func consumer(total int, buffer chan Event, spaces chan Event, items chan Event,
 }
 
 /*
-main sets up and runs the Producer-Consumer simulation.
+main sets up and runs the Producer-Consumer program.
 
-It creates a bounded buffer with a capacity of 20 events,
-along with channels to track available spaces and events
-waiting to be consumed.
+It creates a buffer that can hold 20 events and uses
+channels to keep track of available spaces and items.
 
-The spaces channel is initially filled with tokens to
-represent the available buffer capacity.
-
-One producer and one consumer goroutine are started.
+It starts one producer and one consumer goroutine.
 The producer creates 100 events, while the consumer
-removes and processes those events.
+removes and processes them.
 
-A mutex protects access to the shared buffer, and a
-WaitGroup ensures both goroutines finish before the
-program exits.
+A mutex protects the shared buffer, and a WaitGroup
+makes sure both goroutines finish before the program exits.
 */
 
 func main() {
